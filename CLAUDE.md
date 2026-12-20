@@ -3,18 +3,20 @@
 Android application written in Kotlin for transcribing voice messages locally on-device.
 
 ## Project Info
-- **GitHub:** `RisorseArtificiali/anti-vocale` (fork: `paoloantinor/anti-vocale`)
+- **GitHub:** `LinuxKernel44/anti-vocale-ultra` (this repo, a fork of `RisorseArtificiali/anti-vocale`, which is the upstream; no `upstream` remote configured yet)
 - **Language:** Kotlin
 - **Platform:** Android
 
 ## Development
 - Default branch: `main`
-- Git protocol: SSH
+- Git protocol: HTTPS (SSH to GitHub failed from this host on 2026-12-20; `gh` is authenticated as `LinuxKernel44`)
 - **Commit provenance:** every commit message carries an `Assisted-by: Claude <noreply@anthropic.com>` trailer (maintainer decision 2026-08-29, alongside the AI-assisted disclosure in README/CONTRIBUTING). Append it to every commit this agent creates.
 - **Release branches MUST be merged back into main the same day the release ships.** A scoped micro-release cut from a side branch (the v1.11.3 pattern: branch off the previous tag, cherry-pick only the fix) leaves main without the version bump, notes, and changelogs: main sat at 1.11.1 while v1.11.2 and v1.11.3 were tagged on parallel lines (found 2026-09-06). After the release is out, `git merge vX.Y.Z` into main, resolving content conflicts toward main (it carries the superset; the release branch is the deliberately reduced scope); the merge's net diff should be version files only (`app/build.gradle.kts`, `docs/play-store/release-notes.xml`, `fastlane/**/changelogs/`). Then bump main's `versionName` to the NEXT planned version with a `-SNAPSHOT` suffix (e.g. `1.12.0-SNAPSHOT`; maintainer decision 2026-09-06) so unreleased builds self-identify in the About row instead of masquerading as the last release; the versionCode stays at the released base until the release bump decides the next one. Proof before cutting any new release: `git log vX.Y.Z --not main` is empty for every shipped tag, and main's versionName is the next-version SNAPSHOT (never equal to the last tag).
-- **adb path:** bird: `~/Android/Sdk/platform-tools/adb`; Mac: `~/Library/Android/sdk/platform-tools/adb` (the RMX3853 is paired with both; the debug keystore is shared so cross-host installs keep app data; on the Mac prefix gradle with `JAVA_HOME=~/.sdkman/candidates/java/21.0.10-tem` and never pass `-PtestTmpDir`). Primary dev host since 2026-09-28: the Mac (herdr agent `av-mac`).
+- **adb path:** `~/Android/Sdk/platform-tools/adb` on this host (Arch Linux desktop, KDE Plasma/Wayland, 31 GiB RAM, no swap). Older Mac/bird notes in this file no longer apply to this fork. Watch RAM and disk (`/home` is on a ~242 GB Btrfs volume, ~40 GB free on 2026-12-20): do not saturate either with parallel Gradle daemons or stray build output.
 - **Build & install on device:** `./scripts/install.sh` (ALWAYS use this — never `./gradlew installDebug`)
-- **Device:** Realme RMX3853 (Android 16, wireless debugging, paired once and persistently connected). It shows up in `adb devices` automatically, with a long mDNS serial like `adb-b51d20e6-XDR829 (2)._adb-tls-connect._tcp`. Do NOT run `adb disconnect` (it breaks the existing connection and `adb connect ip:port` will not re-establish it on a stale/rotated port). To target it, pass the serial to `-s` exactly as `adb devices` prints it; you can capture it with `D=$(adb devices | sed -n 's/^\(.*_adb-tls-connect\._tcp\)[[:space:]]*device$/\1/p')` and then `adb -s "$D" ...` (the serial contains spaces: an awk `$1` capture truncates it and adb reports "device not found"). The IP port (e.g. 192.168.20.174:40079) rotates and is irrelevant for commands. If the device ever drops off entirely, the user re-enables wireless debugging on the phone; otherwise no user input is needed.
+- **Device:** Samsung Galaxy S10 dev phone, connected over adb (USB). If it is not attached, tell the user and meanwhile use a KVM Android emulator (install one if none exists). The Realme RMX3853 / wireless-debugging details of upstream do not apply here; for `scripts/install.sh` check which serial it targets.
+- **Delivery (this fork, user instruction 2026-12-20): NEVER use CI.** Build and sign release APKs locally and attach them to a GitHub Release on `LinuxKernel44/anti-vocale-ultra` (`gh release create`). Sign with a DEDICATED keystore created for this fork (not upstream's). A complete copy of the keystore and its password must be kept on the user's VPS (`ssh -i ~/.ssh/davidsVPS david@192.99.169.117`, which the user explicitly authorized). Never commit the keystore or password to the repo, and never write the password in this file. Do not delete signing keystores (the v1 password was already lost once upstream).
+- **Fork caveat:** upstream workflows in `.github/workflows/` should not be relied on or triggered here; the pre-push invariant gate and release checklists below were written for upstream's CI-based flow.
 
 @import docs/BUILD.md
 
